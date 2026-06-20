@@ -1,0 +1,31 @@
+services:
+  backend:
+    build:
+      context: ./server
+    container_name: phone-inventory-backend
+    environment:
+      PORT: 4000
+      DATABASE_URL: file:/app/data/dev.db
+      CORS_ORIGIN: http://localhost:8080,http://127.0.0.1:8080
+    volumes:
+      - ./docker-data/server:/app/data
+    ports:
+      - "4000:4000"
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:4000/api/health').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 20s
+
+  frontend:
+    build:
+      context: .
+      args:
+        VITE_API_BASE_URL: ""
+    container_name: phone-inventory-frontend
+    depends_on:
+      backend:
+        condition: service_healthy
+    ports:
+      - "8080:80"

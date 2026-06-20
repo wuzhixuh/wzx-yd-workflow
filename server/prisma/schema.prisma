@@ -1,0 +1,98 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+model Category {
+  id          String         @id @default(cuid())
+  name        String
+  type        String         @unique
+  isProtected Boolean        @default(false)
+  sortOrder   Int            @default(0)
+  nodes       CategoryNode[]
+  skus        Sku[]
+  createdAt   DateTime       @default(now())
+  updatedAt   DateTime       @updatedAt
+}
+
+model CategoryNode {
+  id         String         @id @default(cuid())
+  categoryId String
+  parentId   String?
+  name       String
+  nodeType   String?
+  sortOrder  Int            @default(0)
+  category   Category       @relation(fields: [categoryId], references: [id], onDelete: Cascade)
+  parent     CategoryNode?  @relation("NodeChildren", fields: [parentId], references: [id], onDelete: Cascade)
+  children   CategoryNode[] @relation("NodeChildren")
+  skus       Sku[]
+  createdAt  DateTime       @default(now())
+  updatedAt  DateTime       @updatedAt
+
+  @@index([categoryId])
+  @@index([parentId])
+}
+
+model Sku {
+  id          String              @id @default(cuid())
+  categoryId  String
+  nodeId      String?
+  name        String
+  modelName   String?
+  partName    String?
+  brand       String?
+  color       String?
+  spec        String?
+  attributes  String?
+  sortOrder   Int                 @default(0)
+  category    Category            @relation(fields: [categoryId], references: [id], onDelete: Cascade)
+  node        CategoryNode?       @relation(fields: [nodeId], references: [id], onDelete: SetNull)
+  price       Price?
+  inventory   Inventory?
+  movements   InventoryMovement[]
+  createdAt   DateTime            @default(now())
+  updatedAt   DateTime            @updatedAt
+
+  @@index([categoryId])
+  @@index([nodeId])
+}
+
+model Price {
+  id        String   @id @default(cuid())
+  skuId     String   @unique
+  price     Float?
+  costPrice Float?
+  currency  String   @default("CNY")
+  note      String?
+  sku       Sku      @relation(fields: [skuId], references: [id], onDelete: Cascade)
+  updatedAt DateTime @updatedAt
+}
+
+model Inventory {
+  id                String   @id @default(cuid())
+  skuId             String   @unique
+  quantity          Int      @default(0)
+  lowStockThreshold Int      @default(10)
+  sku               Sku      @relation(fields: [skuId], references: [id], onDelete: Cascade)
+  updatedAt          DateTime @updatedAt
+}
+
+model InventoryMovement {
+  id             String   @id @default(cuid())
+  skuId          String
+  type           String
+  quantity       Int
+  beforeQuantity Int
+  afterQuantity  Int
+  reason         String?
+  sku            Sku      @relation(fields: [skuId], references: [id], onDelete: Cascade)
+  createdAt      DateTime @default(now())
+
+  @@index([skuId])
+  @@index([type])
+  @@index([createdAt])
+}

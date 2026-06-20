@@ -1,0 +1,10 @@
+node_modules
+dist
+.git
+.DS_Store
+backstop_data
+server/node_modules
+server/dist
+server/prisma/dev.db
+docker-data
+*.log
